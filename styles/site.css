@@ -51,11 +51,7 @@ html, body {
 }
 .animate-check { animation: checkPop 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 
-@keyframes shinyPulse {
-  0%, 100% { filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.5)); }
-  50% { filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.92)); }
-}
-.shiny-glow { animation: shinyPulse 2.1s ease-in-out infinite; }
+.shiny-glow { filter: drop-shadow(0 0 8px #facc1570); }
 
 @keyframes popIn {
   0% { opacity: 0; transform: scale(0.86) translateY(14px); }
@@ -68,13 +64,19 @@ html, body {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease, visibility 0.22s;
 }
 .modal-backdrop.active {
+  transition: opacity 0.22s ease;
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
 }
+.modal-panel.glass {
+  background: #10192b;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .modal-panel {
   transform: translateY(24px) scale(0.97);
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
@@ -239,13 +241,15 @@ h1[tabindex="-1"]:focus {
   font-size: clamp(40px, 5.1vw, 72px);
   line-height: 1.12;
   font-weight: 900;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 .atlas-hero p {
   margin: 18px 0 25px;
   color: #c0d2e3;
-  font-size: clamp(13px, 1.5vw, 16px);
+  font-size: clamp(14px, 1.5vw, 16px);
+  text-wrap: balance;
   line-height: 1.75;
 }
 
@@ -353,7 +357,6 @@ h1[tabindex="-1"]:focus {
   min-width: 0;
 }
 
-.atlas-card-title,
 .atlas-card-biome {
   display: block;
   overflow: hidden;
@@ -362,13 +365,16 @@ h1[tabindex="-1"]:focus {
 }
 
 .atlas-card-title {
+  display: block;
   margin-block: 2px 5px;
-  font-size: 15px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  font-size: 16px;
   font-weight: 800;
 }
 
 .atlas-card-biome {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--card-accent);
 }
@@ -378,7 +384,7 @@ h1[tabindex="-1"]:focus {
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -476,6 +482,10 @@ h1[tabindex="-1"]:focus {
   visibility: hidden;
 }
 
+.planet-canvas:focus-visible {
+  outline-offset: -4px;
+}
+
 .planet-canvas:active {
   cursor: grabbing;
 }
@@ -524,8 +534,11 @@ h1[tabindex="-1"]:focus {
   border: 1px solid var(--line);
   border-radius: 10px;
   color: #d5e1f2;
-  background: #101a30da;
-  font-size: 11px;
+  background: #101a30ed;
+  border-inline-start: 3px solid var(--accent);
+  max-inline-size: calc(100% - 24px);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 #hud-inhabitants-badge {
@@ -543,8 +556,13 @@ h1[tabindex="-1"]:focus {
 
 .scene-hint {
   margin: 0;
-  color: #c2d3e8;
-  font-size: 11px;
+  min-width: 0;
+  border-radius: 7px;
+  background: #101a30e8;
+  padding: 4px 7px;
+  line-height: 1.45;
+  color: #d5e3f2;
+  font-size: 12px;
 }
 
 .planet-stage[data-scene="failed"] .scene-controls {
@@ -567,9 +585,9 @@ h1[tabindex="-1"]:focus {
 .zoom-controls button {
   display: grid;
   place-items: center;
-  min-height: 36px;
+  min-height: 40px;
   padding-inline: 9px;
-  min-width: 34px;
+  min-width: 40px;
   border-radius: 8px;
   font-size: 18px;
 }
@@ -598,6 +616,47 @@ h1[tabindex="-1"]:focus {
   border-radius: 24px;
 }
 
+#hud-title {
+  font-size: 20px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.flag-label {
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#input-quick-flag { font-size: 16px; }
+
+#bestiary-grid > button { min-width: 0; }
+
+#bestiary-sub-stats { font-size: 12px; }
+
+#btn-close-bestiary,
+#btn-close-detail {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+@media (pointer: coarse) {
+  .zoom-controls button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 400px) {
+  #bestiary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 760px) {
   .atlas-shell,
   .detail-shell {
@@ -611,8 +670,15 @@ h1[tabindex="-1"]:focus {
 
   .planet-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: clamp(270px, 46dvh, 430px) clamp(240px, 39dvh, 380px);
+    grid-template-rows: clamp(270px, 46dvh, 430px) auto;
     gap: 12px;
+  }
+
+  #form-planet input[type="text"] { font-size: 16px; }
+
+  #flag-list {
+    flex: none;
+    max-height: clamp(12rem, 40dvh, 24rem);
   }
 
   .planet-checklist {
@@ -642,7 +708,7 @@ h1[tabindex="-1"]:focus {
   }
 
   .atlas-hero-art img {
-    width: 188px;
+    width: min(188px, 90%);
     margin-block-start: -8px;
   }
 
@@ -670,7 +736,7 @@ h1[tabindex="-1"]:focus {
 @media (prefers-reduced-motion: reduce) {
   .app-view *, .modal-backdrop, .modal-backdrop * {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }
 
@@ -715,7 +781,7 @@ h1[tabindex="-1"]:focus {
   border-radius: 16px;
   background: #02061799;
   color: #cbd5e1;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .size-comparison strong {

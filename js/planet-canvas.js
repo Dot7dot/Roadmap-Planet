@@ -2,7 +2,7 @@ import { BIOMES } from './config.js';
 import { ENVIRONMENTS } from './environments/index.js';
 import { SIZE_TIERS, SPECIES_MAP, getCreatureImageUrls } from './catalog.js';
 import { hashString, mulberry32 } from './random.js';
-import { bindPlanetInput, MIN_ZOOM, MAX_ZOOM } from './planet-input.js?v=zoom-300';
+import { bindPlanetInput, MIN_ZOOM, MAX_ZOOM } from './planet-input.js?v=design-ux-1';
 import { planetSeaLevel, terrainNoise, terrainSampler, terrainSeed } from './terrain-field.js';
 
 const MAP_WIDTH = 256;
