@@ -1,3 +1,4 @@
+import { createDialogController } from './dialogs.js';
 import { BIOME_ORDER, BIOMES, RARITIES, getStageLabel } from './config.js';
 import { SIZE_TIERS, SPECIES_LIST, SPECIES_MAP, SPECIES_BY_PLANET, SPECIES_BY_FAMILY, getCreatureImageUrls } from './catalog.js';
 
@@ -205,6 +206,7 @@ const zoomIn = document.getElementById('btn-zoom-in');
 let planetScene;
 let sceneLoad;
 let zoomState;
+const dialogController = createDialogController(syncSceneVisibility);
 const elHudTitle = document.getElementById('hud-title');
 const elHudPercent = document.getElementById('hud-percent');
 const elHudCount = document.getElementById('hud-count');
@@ -295,6 +297,7 @@ function renderPlanetIndex() {
     const link = document.createElement('a');
     link.href = planetHash(planet.id);
     link.className = 'atlas-card';
+    link.dataset.planetId = planet.id;
     link.style.setProperty('--card-accent', biome.accentHex);
     link.style.setProperty('--card-glow', biome.accentGlow);
     link.innerHTML = `
@@ -307,7 +310,7 @@ function renderPlanetIndex() {
           <span aria-label="進度 ${progress}%">${progress}%</span>
         </span>
       </span>
-      <span class="atlas-card-arrow" aria-hidden="true">↗</span>
+      <span class="atlas-card-arrow" aria-hidden="true">›</span>
     `;
     item.append(link);
     return item;
@@ -344,10 +347,16 @@ function updateZoomControls() {
 function setSceneStatus(status) {
   planetStage.dataset.scene = status;
   sceneMessage.textContent = status === 'failed' ? '星球載入失敗，請重新載入頁面。' : '載入星球…';
-  document.getElementById('scene-hint').textContent = status === 'compatible'
-    ? '相容模式 · 拖曳旋轉或縮放'
-    : '拖曳旋轉 · 滾輪或雙指縮放';
+  const touchHint = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const hint = touchHint ? '拖曳旋轉 · 雙指縮放' : '拖曳或方向鍵旋轉 · 滾輪縮放';
+  document.getElementById('scene-hint').textContent = status === 'compatible' ? `相容模式 · ${hint}` : hint;
   updateZoomControls();
+}
+
+function syncSceneVisibility(scene = planetScene) {
+  if (!scene) return;
+  if (planetView.hidden || document.querySelector('.modal-backdrop.active')) scene.hide();
+  else scene.show();
 }
 
 function attachPlanetScene(scene) {
@@ -355,7 +364,7 @@ function attachPlanetScene(scene) {
     if (!planetView.hidden) {
       const planet = getActivePlanet();
       scene.setPlanet(planet, getPlanetProgress(planet));
-      scene.show();
+      syncSceneVisibility(scene);
     }
     planetScene = scene;
   } catch (error) {
@@ -386,7 +395,7 @@ function loadPlanetScene(compatibleOnly = false) {
     if (!compatibleOnly) {
       try {
         // Pages can serve older cached modules until their cache expires.
-        const { createPlanetScene } = await import('./planet-scene.js?v=zoom-300');
+        const { createPlanetScene } = await import('./planet-scene.js?v=design-ux-1');
         attachPlanetScene(createPlanetScene({
           ...options, canvas: document.getElementById('planet-canvas'), onFailure: switchToCompatibleScene
         }));
@@ -395,7 +404,7 @@ function loadPlanetScene(compatibleOnly = false) {
         console.warn('3D planet startup failed:', error);
       }
     }
-    const { createCanvasPlanetScene } = await import('./planet-canvas.js?v=zoom-300');
+    const { createCanvasPlanetScene } = await import('./planet-canvas.js?v=design-ux-1');
     attachPlanetScene(createCanvasPlanetScene({
       ...options, canvas: document.getElementById('planet-compat-canvas')
     }));
@@ -409,10 +418,11 @@ function loadPlanetScene(compatibleOnly = false) {
 
 function renderRoute(moveFocus = false) {
   if (moveFocus) {
-    document.querySelectorAll('.modal-backdrop.active').forEach(dialog => dialog.classList.remove('active'));
+    dialogController.closeAll();
     pendingUnlockedBiomes = [];
     openBestiaryAfterUnlock = false;
   }
+  const returningPlanetId = planetView.hidden ? null : appState.activeId;
   const planet = planetFromHash();
   homeView.hidden = Boolean(planet);
   planetView.hidden = !planet;
@@ -424,7 +434,7 @@ function renderRoute(moveFocus = false) {
     if (switched || discoveries) saveState();
     renderPills();
     renderActiveHud();
-    if (planetScene) planetScene.show();
+    if (planetScene) syncSceneVisibility();
     else loadPlanetScene();
     if (moveFocus) {
       planetView.scrollTop = 0;
@@ -436,7 +446,11 @@ function renderRoute(moveFocus = false) {
     planetScene?.hide();
     renderHeaderStats();
     renderPlanetIndex();
-    if (moveFocus) document.getElementById('home-heading').focus({ preventScroll: true });
+    if (moveFocus) {
+      const card = returningPlanetId && Array.from(document.querySelectorAll('#home-planet-list a'))
+        .find(link => link.dataset.planetId === returningPlanetId);
+      (card || document.getElementById('home-heading')).focus();
+    }
   }
 }
 
@@ -493,11 +507,12 @@ function renderActiveHud(justToggledFlagId = null) {
   renderFlagList(planet, biome, justToggledFlagId);
 }
 
-function savePlanetChanges(planet, { advanceMilestones = false, toggledFlagId } = {}) {
+function savePlanetChanges(planet, { advanceMilestones = false, toggledFlagId, focusFlagIndex } = {}) {
   const discoveries = processMilestonesForPlanet(planet, advanceMilestones);
   saveState();
   renderPills();
   renderActiveHud(toggledFlagId);
+  elFlagList.children[focusFlagIndex]?.querySelector('button').focus({ preventScroll: true });
   if (discoveries) openDiscoveryModal(discoveries);
 }
 
@@ -518,6 +533,7 @@ function renderFlagList(planet, biome, justToggledFlagId) {
 
     const checkBtn = document.createElement('button');
     checkBtn.type = 'button';
+    checkBtn.setAttribute('aria-pressed', String(flag.done));
     checkBtn.className = 'flex items-center gap-2.5 flex-1 min-w-0 text-left';
     const popClass = justToggledFlagId === flag.id ? 'animate-check' : '';
 
@@ -533,20 +549,20 @@ function renderFlagList(planet, biome, justToggledFlagId) {
         </svg>
       </span>
       <span class="text-xs font-bold text-slate-400 shrink-0 tabular-nums w-5">${idx + 1}.</span>
-      <span class="text-xs sm:text-sm font-medium truncate ${flag.done ? 'line-through text-slate-400' : 'text-slate-100'}">
+      <span class="flag-label text-xs sm:text-sm font-medium ${flag.done ? 'line-through text-slate-400' : 'text-slate-100'}">
         ${escapeHtml(flag.text)}
       </span>
     `;
 
     checkBtn.addEventListener('click', () => {
       flag.done = !flag.done;
-      savePlanetChanges(planet, { advanceMilestones: flag.done, toggledFlagId: flag.id });
+      savePlanetChanges(planet, { advanceMilestones: flag.done, toggledFlagId: flag.id, focusFlagIndex: idx });
     });
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'p-1.5 rounded-lg text-slate-500 hover:text-rose-300 hover:bg-rose-500/15 transition shrink-0';
-    delBtn.setAttribute('aria-label', '刪除此階段');
+    delBtn.setAttribute('aria-label', `刪除階段「${flag.text}」`);
     delBtn.innerHTML = `
       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -558,7 +574,7 @@ function renderFlagList(planet, biome, justToggledFlagId) {
         return;
       }
       planet.flags = planet.flags.filter(f => f.id !== flag.id);
-      savePlanetChanges(planet);
+      savePlanetChanges(planet, { focusFlagIndex: Math.min(idx, planet.flags.length - 1) });
       showToast('已刪除階段 Flag');
     });
 
@@ -619,11 +635,11 @@ function openDiscoveryModal(event) {
     container.appendChild(card);
   });
 
-  modalDiscovery.classList.add('active');
+  dialogController.open(modalDiscovery);
 }
 
 function closeDiscoveryModal(openBestiaryAfter = false) {
-  modalDiscovery.classList.remove('active');
+  dialogController.close(modalDiscovery);
 
   if (pendingUnlockedBiomes.length > 0) {
     const unlocked = [...pendingUnlockedBiomes];
@@ -652,7 +668,7 @@ function openBiomeUnlockModal(biomes, thenBestiary = false) {
     `;
     list.appendChild(div);
   });
-  modalBiomeUnlock.classList.add('active');
+  dialogController.open(modalBiomeUnlock);
 }
 
 /* =========================================================================
@@ -792,8 +808,7 @@ function openPlanetModal(mode) {
   }
   renderBiomePicker();
   renderDraftFlags();
-  modalPlanet.classList.add('active');
-  setTimeout(() => inputPlanetName.focus(), 160);
+  dialogController.open(modalPlanet);
 }
 
 /* =========================================================================
@@ -823,7 +838,7 @@ for (const [id, tier] of Object.entries({ all: { label: '全部體型' }, ...SIZ
 
 function openBestiaryModal() {
   renderBestiary();
-  modalBestiary.classList.add('active');
+  dialogController.open(modalBestiary);
 }
 
 function renderBestiary() {
@@ -839,6 +854,7 @@ function renderBestiary() {
     const active = bestiaryFilterPlanet === id;
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(active));
     btn.className = active
       ? 'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-950 shadow transition'
       : 'shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 text-slate-300 hover:bg-white/15 transition';
@@ -851,6 +867,7 @@ function renderBestiary() {
     btn.addEventListener('click', () => {
       bestiaryFilterPlanet = id;
       renderBestiary();
+      tabsEl.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
     });
     tabsEl.appendChild(btn);
   };
@@ -873,6 +890,7 @@ function renderBestiary() {
     const active = bestiaryFilterRarity === opt.id;
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(active));
     btn.className = active
       ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/20 text-white border border-white/40 transition'
       : 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-slate-400 border border-white/10 hover:text-white transition';
@@ -880,6 +898,7 @@ function renderBestiary() {
     btn.addEventListener('click', () => {
       bestiaryFilterRarity = opt.id;
       renderBestiary();
+      rarEl.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
     });
     rarEl.appendChild(btn);
   });
@@ -1037,7 +1056,7 @@ function openCreatureDetailModal(speciesId, showShinyInitial = false) {
 
   detailViewingShiny = showShinyInitial && entry.shinyDiscovered;
   renderCreatureDetailPanel(sp, entry);
-  modalCreatureDetail.classList.add('active');
+  dialogController.open(modalCreatureDetail);
 }
 
 function renderCreatureDetailPanel(sp, entry) {
@@ -1064,12 +1083,12 @@ function renderCreatureDetailPanel(sp, entry) {
             ${biome.name}
           </span>
         </div>
-        <h3 class="text-xl font-extrabold text-white flex items-center gap-1.5">
+        <h3 id="creature-detail-heading" class="text-xl font-extrabold text-white flex items-center gap-1.5">
           <span>${escapeHtml(sp.name)}</span>
           ${detailViewingShiny ? '<span class="text-sm text-amber-300">✨ 色違種</span>' : ''}
         </h3>
       </div>
-      <button id="btn-close-detail" type="button" class="p-2 rounded-full bg-white/10 hover:bg-white/15 text-slate-300" aria-label="關閉">
+      <button id="btn-close-detail" data-dialog-initial data-dialog-dismiss type="button" class="p-2 rounded-full bg-white/10 hover:bg-white/15 text-slate-300" aria-label="關閉">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -1084,10 +1103,10 @@ function renderCreatureDetailPanel(sp, entry) {
         </div>
 
         <div class="mt-3 flex items-center gap-1.5 p-1 rounded-full bg-white/10 border border-white/10">
-          <button id="btn-toggle-normal" type="button" class="px-3.5 py-1 rounded-full text-xs font-bold transition ${!detailViewingShiny ? 'bg-white text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
+          <button id="btn-toggle-normal" aria-pressed="${!detailViewingShiny}" type="button" class="px-3.5 py-1 rounded-full text-xs font-bold transition ${!detailViewingShiny ? 'bg-white text-slate-950 shadow' : 'text-slate-300 hover:text-white'}">
             一般種
           </button>
-          <button id="btn-toggle-shiny" type="button" class="px-3.5 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 ${detailViewingShiny ? 'bg-amber-300 text-slate-950 shadow' : 'text-amber-200/80 hover:text-amber-200'}">
+          <button id="btn-toggle-shiny" aria-pressed="${detailViewingShiny}" type="button" class="px-3.5 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 ${detailViewingShiny ? 'bg-amber-300 text-slate-950 shadow' : 'text-amber-200/80 hover:text-amber-200'}">
             <span>✨ 色違種</span>
             ${hasShiny ? '' : '<span class="text-[10px] opacity-75">🔒</span>'}
           </button>
@@ -1174,15 +1193,17 @@ function renderCreatureDetailPanel(sp, entry) {
   });
 
   panel.querySelector('#btn-close-detail').addEventListener('click', () => {
-    modalCreatureDetail.classList.remove('active');
+    dialogController.close(modalCreatureDetail);
   });
   panel.querySelector('#btn-toggle-normal').addEventListener('click', () => {
     detailViewingShiny = false;
     renderCreatureDetailPanel(sp, entry);
+    panel.querySelector('#btn-toggle-normal').focus({ preventScroll: true });
   });
   panel.querySelector('#btn-toggle-shiny').addEventListener('click', () => {
     detailViewingShiny = true;
     renderCreatureDetailPanel(sp, entry);
+    panel.querySelector('#btn-toggle-shiny').focus({ preventScroll: true });
   });
 }
 
@@ -1214,9 +1235,9 @@ function bindUiEvents() {
   document.getElementById('btn-home-create').addEventListener('click', () => openPlanetModal('create'));
   document.getElementById('btn-open-create').addEventListener('click', () => openPlanetModal('create'));
   document.getElementById('btn-edit-planet').addEventListener('click', () => openPlanetModal('edit'));
-  document.getElementById('btn-close-planet-modal').addEventListener('click', () => modalPlanet.classList.remove('active'));
-  document.getElementById('btn-cancel-planet-modal').addEventListener('click', () => modalPlanet.classList.remove('active'));
-  modalPlanet.addEventListener('click', (e) => { if (e.target === modalPlanet) modalPlanet.classList.remove('active'); });
+  document.getElementById('btn-close-planet-modal').addEventListener('click', () => dialogController.close(modalPlanet));
+  document.getElementById('btn-cancel-planet-modal').addEventListener('click', () => dialogController.close(modalPlanet));
+  modalPlanet.addEventListener('click', (e) => { if (e.target === modalPlanet) dialogController.close(modalPlanet); });
 
   document.getElementById('btn-add-draft-flag').addEventListener('click', () => {
     draftFlags.push({ id: 'f-' + Date.now() + '-' + Math.floor(Math.random() * 1000), text: '', done: false });
@@ -1250,7 +1271,7 @@ function bindUiEvents() {
       };
       appState.planets.unshift(newPlanet);
       saveState();
-      modalPlanet.classList.remove('active');
+      dialogController.close(modalPlanet);
       location.hash = planetHash(newPlanet.id);
       showToast(`已建立「${title}」（${BIOMES[selectedBiomeId].name}）`);
     } else {
@@ -1258,7 +1279,7 @@ function bindUiEvents() {
       p.title = title;
       p.biome = selectedBiomeId;
       p.flags = validFlags;
-      modalPlanet.classList.remove('active');
+      dialogController.close(modalPlanet);
       savePlanetChanges(p);
       showToast('已更新星球與階段');
     }
@@ -1267,8 +1288,8 @@ function bindUiEvents() {
   // Bestiary Modal
   document.getElementById('btn-home-bestiary').addEventListener('click', openBestiaryModal);
   document.getElementById('btn-open-bestiary').addEventListener('click', openBestiaryModal);
-  document.getElementById('btn-close-bestiary').addEventListener('click', () => modalBestiary.classList.remove('active'));
-  modalBestiary.addEventListener('click', (e) => { if (e.target === modalBestiary) modalBestiary.classList.remove('active'); });
+  document.getElementById('btn-close-bestiary').addEventListener('click', () => dialogController.close(modalBestiary));
+  modalBestiary.addEventListener('click', (e) => { if (e.target === modalBestiary) dialogController.close(modalBestiary); });
 
   document.getElementById('btn-filter-shiny-only').addEventListener('click', () => {
     bestiaryShinyOnly = !bestiaryShinyOnly;
@@ -1276,14 +1297,14 @@ function bindUiEvents() {
   });
 
   modalCreatureDetail.addEventListener('click', (e) => {
-    if (e.target === modalCreatureDetail) modalCreatureDetail.classList.remove('active');
+    if (e.target === modalCreatureDetail) dialogController.close(modalCreatureDetail);
   });
 
   // Discovery & Unlock Modals
   document.getElementById('btn-discovery-close').addEventListener('click', () => closeDiscoveryModal(false));
   document.getElementById('btn-discovery-bestiary').addEventListener('click', () => closeDiscoveryModal(true));
   document.getElementById('btn-close-biome-unlock').addEventListener('click', () => {
-    modalBiomeUnlock.classList.remove('active');
+    dialogController.close(modalBiomeUnlock);
     if (openBestiaryAfterUnlock) {
       openBestiaryAfterUnlock = false;
       openBestiaryModal();
@@ -1298,10 +1319,10 @@ function bindUiEvents() {
       appState.planets.length <= 1
         ? `刪除「${p.title}」後會自動建立一顆新星球，已收集的外星生物圖鑑不會遺失。`
         : `確定要刪除「${p.title}」嗎？已收集的外星生物圖鑑仍會保留。`;
-    modalConfirmDelete.classList.add('active');
+    dialogController.open(modalConfirmDelete);
   });
-  document.getElementById('btn-cancel-delete').addEventListener('click', () => modalConfirmDelete.classList.remove('active'));
-  modalConfirmDelete.addEventListener('click', (e) => { if (e.target === modalConfirmDelete) modalConfirmDelete.classList.remove('active'); });
+  document.getElementById('btn-cancel-delete').addEventListener('click', () => dialogController.close(modalConfirmDelete));
+  modalConfirmDelete.addEventListener('click', (e) => { if (e.target === modalConfirmDelete) dialogController.close(modalConfirmDelete); });
   document.getElementById('btn-confirm-delete').addEventListener('click', () => {
     const targetId = appState.activeId;
     appState.planets = appState.planets.filter(p => p.id !== targetId);
@@ -1318,7 +1339,7 @@ function bindUiEvents() {
     }
     appState.activeId = appState.planets[0].id;
     saveState();
-    modalConfirmDelete.classList.remove('active');
+    dialogController.close(modalConfirmDelete);
     clearPlanetHash();
     renderRoute(true);
     showToast('已刪除星球');

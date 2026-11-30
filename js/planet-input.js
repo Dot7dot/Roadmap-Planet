@@ -11,6 +11,18 @@ export function bindPlanetInput(canvas, { rotate, zoom, interact }) {
     return Math.hypot(first.x - second.x, first.y - second.y);
   }
 
+  const arrowSteps = new Map([
+    ['ArrowLeft', [-24, 0]], ['ArrowRight', [24, 0]],
+    ['ArrowUp', [0, -24]], ['ArrowDown', [0, 24]]
+  ]);
+  canvas.addEventListener('keydown', event => {
+    const step = arrowSteps.get(event.key);
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    interact();
+    rotate(...step);
+  }, { signal });
+
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || pointers.size === 2) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
