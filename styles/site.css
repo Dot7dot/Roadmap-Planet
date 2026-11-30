@@ -24,6 +24,11 @@ html, body {
   color: #f8fafc;
 }
 
+html, .app-view, .modal-backdrop, .no-scrollbar, .thin-scroll {
+  touch-action: manipulation;
+  touch-action: pan-x pan-y;
+}
+
 /* Glassmorphism Panels */
 .glass {
   background: rgba(11, 18, 36, 0.76);
@@ -77,11 +82,11 @@ html, body {
   -webkit-backdrop-filter: none;
 }
 
-.modal-panel {
+.modal-backdrop:not(#modal-planet) .modal-panel {
   transform: translateY(24px) scale(0.97);
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.modal-backdrop.active .modal-panel {
+.modal-backdrop.active:not(#modal-planet) .modal-panel {
   transform: translateY(0) scale(1);
 }
 
@@ -630,7 +635,8 @@ h1[tabindex="-1"]:focus {
   overflow-wrap: anywhere;
 }
 
-#input-quick-flag { font-size: 16px; }
+/* iOS can enlarge the viewport when focusing smaller fields. */
+input[type="text"] { font-size: 16px; }
 
 #bestiary-grid > button { min-width: 0; }
 
@@ -673,8 +679,6 @@ h1[tabindex="-1"]:focus {
     grid-template-rows: clamp(270px, 46dvh, 430px) auto;
     gap: 12px;
   }
-
-  #form-planet input[type="text"] { font-size: 16px; }
 
   #flag-list {
     flex: none;
