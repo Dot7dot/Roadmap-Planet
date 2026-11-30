@@ -2,39 +2,6 @@ import * as THREE from '../vendor/three/three.module.min.js';
 
 export const PLANET_RADIUS = 2.02;
 
-function latticeValue(x, y, z) {
-  let hash = Math.imul(x, 1597334677) ^ Math.imul(y, 3812015801) ^ Math.imul(z, 2798796415);
-  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
-  hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
-  return ((hash ^ (hash >>> 16)) >>> 0) * (2 / 0xffffffff) - 1;
-}
-
-export function terrainNoise(x, y, z) {
-  const i = Math.floor(x);
-  const j = Math.floor(y);
-  const k = Math.floor(z);
-  const tx = x - i;
-  const ty = y - j;
-  const tz = z - k;
-  const u = tx * tx * (3 - 2 * tx);
-  const v = ty * ty * (3 - 2 * ty);
-  const w = tz * tz * (3 - 2 * tz);
-  const { lerp } = THREE.MathUtils;
-  const near = lerp(
-    lerp(latticeValue(i, j, k), latticeValue(i + 1, j, k), u),
-    lerp(latticeValue(i, j + 1, k), latticeValue(i + 1, j + 1, k), u), v
-  );
-  const far = lerp(
-    lerp(latticeValue(i, j, k + 1), latticeValue(i + 1, j, k + 1), u),
-    lerp(latticeValue(i, j + 1, k + 1), latticeValue(i + 1, j + 1, k + 1), u), v
-  );
-  return lerp(near, far, w);
-}
-
-export function terrainSampler(environment, seed) {
-  return (x, y, z) => environment.height(x, y, z, seed, terrainNoise);
-}
-
 // SphereGeometry duplicates vertices at the meridian and poles for UVs.
 function smoothSphereNormals(geometry, width, height) {
   geometry.computeVertexNormals();
@@ -81,9 +48,9 @@ function makeSurface(sampleHeight, width, height, elevated) {
   return geometry;
 }
 
-export function createTerrainGeometry(sampleHeight) {
+export function createTerrainGeometry(sampleHeight, compact) {
   return {
-    land: makeSurface(sampleHeight, 208, 132, true),
-    liquid: makeSurface(sampleHeight, 144, 96, false)
+    land: makeSurface(sampleHeight, compact ? 144 : 208, compact ? 96 : 132, true),
+    liquid: makeSurface(sampleHeight, compact ? 112 : 144, compact ? 72 : 96, false)
   };
 }

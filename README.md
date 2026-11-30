@@ -39,7 +39,7 @@
 python3 -m http.server 8000
 ```
 
-開啟 [http://localhost:8000](http://localhost:8000)。Three.js r183.2 隨專案提供，進入星球時才會載入。瀏覽器缺少 WebGL 2 時會顯示星球預覽，階段與生物圖鑑仍可操作。
+開啟 [http://localhost:8000](http://localhost:8000)。Three.js r183.2 隨專案提供，進入星球時才會載入。WebGL 2 無法啟動時會使用相容模式，保留星球旋轉、縮放和生物顯示。
 
 若變更 HTML 或 JavaScript 裡的 Tailwind 類別，重新產生靜態樣式表：
 

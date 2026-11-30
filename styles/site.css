@@ -465,7 +465,7 @@ h1[tabindex="-1"]:focus {
     radial-gradient(ellipse at 43% 38%, color-mix(in srgb, #182945, var(--accent-glow) 24%) 0, #101a32 54%, #0a1121 100%);
 }
 
-#planet-canvas {
+.planet-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -476,15 +476,17 @@ h1[tabindex="-1"]:focus {
   visibility: hidden;
 }
 
-#planet-canvas:active {
+.planet-canvas:active {
   cursor: grabbing;
 }
 
-.planet-stage[data-scene="ready"] #planet-canvas {
+.planet-stage[data-scene="ready"] #planet-canvas,
+.planet-stage[data-scene="compatible"] #planet-compat-canvas {
   visibility: visible;
 }
 
-.planet-stage[data-scene="ready"] .scene-fallback {
+.planet-stage[data-scene="ready"] .scene-fallback,
+.planet-stage[data-scene="compatible"] .scene-fallback {
   display: none;
 }
 
