@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "amber-10",
+    "index": 10,
+    "name": "砂脊棘守宮",
+    "rarity": "rare",
+    "family": "焰尾守宮族",
+    "bodyType": "gecko",
+    "sizeTier": "large",
+    "sizeReferenceId": "amber-6",
+    "weightKg": 140,
+    "diet": "沙地果實與綠洲甲蟲",
+    "lore": "頸後的琥珀脊棘會吸收日間熱量。入夜後牠靠近泉水休息，棘間逐漸散去的暖光會引來成群小蟲。",
+    "shinyDesc": "背脊結晶轉為青金石藍，尾尖帶有琥珀金調。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "amber-11",
+    "index": 11,
+    "name": "琥珀碑甲龜",
+    "rarity": "endangered",
+    "family": "晶殼陸龜族",
+    "bodyType": "turtle",
+    "sizeTier": "giant",
+    "sizeReferenceId": "amber-4",
+    "weightKg": 22800,
+    "diet": "岩縫根莖與地下泉水",
+    "lore": "背甲長有厚實的琥珀石柱，柱面會保存曾經走過的砂紋。牠熟悉沙丘下的水脈，旱季會用前爪挖出淺井。",
+    "shinyDesc": "石柱像深藍玻璃，甲面浮出一條條亮金紋路。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];

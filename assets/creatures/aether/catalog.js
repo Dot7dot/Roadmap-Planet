@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "aether-10",
+    "index": 10,
+    "name": "馱雲絨獸",
+    "rarity": "rare",
+    "family": "浮空絨球族",
+    "bodyType": "puffball",
+    "sizeTier": "large",
+    "sizeReferenceId": "aether-1",
+    "weightKg": 33,
+    "diet": "高空露珠與浮島花粉",
+    "lore": "防水絨毛能夠保留整團水霧。牠擅長逆著風跳上浮島，潮濕的絨背常成為迷你種子和飛蟲的旅伴。",
+    "shinyDesc": "青白絨毛染上夕霞橘粉，背上的小雲團則呈薄紫色。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "aether-11",
+    "index": 11,
+    "name": "天帆風鈴水母",
+    "rarity": "endangered",
+    "family": "星光水母族",
+    "bodyType": "jellyfish",
+    "sizeTier": "giant",
+    "sizeReferenceId": "aether-2",
+    "weightKg": 540,
+    "diet": "高空露珠與暖流微粒",
+    "lore": "寬大的傘緣可向外張成帆狀，乘風穿過浮島之間。每當牠改變高度，觸鬚末端的風鈴晶便會連續敲響。",
+    "shinyDesc": "傘帆轉為紫霞色，金色斑點連成一列微亮的光。",
+    "isAerial": true,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];

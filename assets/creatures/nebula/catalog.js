@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "nebula-10",
+    "index": 10,
+    "name": "虹穹水母",
+    "rarity": "rare",
+    "family": "星光水母族",
+    "bodyType": "jellyfish",
+    "sizeTier": "large",
+    "sizeReferenceId": "nebula-1",
+    "weightKg": 100,
+    "diet": "星雲浮游物與礁間光屑",
+    "lore": "透明傘面有三道同心色帶，能感知星礁間的流向。當水流轉向，伸長的觸鬚會像風向標一樣隨之擺動。",
+    "shinyDesc": "原本的紫粉色光帶轉為湖藍與金色，觸鬚則像珍珠一樣亮白。",
+    "isAerial": true,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "nebula-11",
+    "index": 11,
+    "name": "星礁堡壘蟹",
+    "rarity": "endangered",
+    "family": "珊瑚寄居蟹族",
+    "bodyType": "crab",
+    "sizeTier": "giant",
+    "sizeReferenceId": "nebula-2",
+    "weightKg": 2100,
+    "diet": "星雲珊瑚藻與礁砂",
+    "lore": "背殼上長有巨大的分枝珊瑚，裡頭藏著會發光的小型礁生物。牠搬動礁砂時會先用一側大螯護住殼上的珊瑚。",
+    "shinyDesc": "珊瑚枝變成蜜金色，巨螯呈深紫與虹彩藍。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];

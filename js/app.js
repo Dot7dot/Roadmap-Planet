@@ -1,5 +1,7 @@
 import { BIOME_ORDER, BIOMES, RARITIES, getStageLabel } from './config.js';
-import { SPECIES_LIST, SPECIES_MAP, SPECIES_BY_PLANET, SPECIES_BY_FAMILY, getCreatureImageUrls } from './catalog.js';
+import { SIZE_TIERS, SPECIES_LIST, SPECIES_MAP, SPECIES_BY_PLANET, SPECIES_BY_FAMILY, getCreatureImageUrls } from './catalog.js';
+
+const DISCOVERY_MILESTONES = [20, 40, 60, 80, 100];
 
 const STORAGE_KEY = 'roadmap_planet_sticker_v4';
 
@@ -132,7 +134,7 @@ function registerCreatureDiscovery(planet, species, isShiny) {
   }
 
   const instance = {
-    uid: 'cr-' + Date.now() + '-' + Math.floor(Math.random() * 100000),
+    uid: `${planet.id}-creature-${planet.creatures.length + 1}`,
     speciesId: species.id,
     isShiny,
     spawnedAt: Date.now()
@@ -142,15 +144,26 @@ function registerCreatureDiscovery(planet, species, isShiny) {
   return { species, isShiny, isNew, isNewShiny, instance };
 }
 
-function processMilestonesForPlanet(planet) {
+function processMilestonesForPlanet(planet, advanceRegularMilestones = false) {
   const currentPct = getPlanetProgress(planet);
-  const milestones = [20, 40, 60, 80, 100];
-  const newlyCrossed = milestones.filter(m => currentPct >= m && !planet.triggeredMilestones.includes(m));
-  if (newlyCrossed.length === 0) return null;
+  const newlyCrossed = advanceRegularMilestones
+    ? DISCOVERY_MILESTONES.filter(m => currentPct >= m && !planet.triggeredMilestones.includes(m))
+    : [];
+  const speciesInBiome = SPECIES_BY_PLANET[planet.biome];
+  const newSizedSpecies = speciesInBiome.filter(species => {
+    const milestone = SIZE_TIERS[species.sizeTier].milestone;
+    return milestone !== undefined && currentPct >= milestone &&
+      !planet.creatures.some(creature => creature.speciesId === species.id);
+  });
+  if (!newlyCrossed.length && !newSizedSpecies.length) return null;
 
   const prevDiscoveredTotal = getDiscoveredCount();
-  const pool = SPECIES_BY_PLANET[planet.biome] || SPECIES_BY_PLANET.emerald;
-  const allSpawns = [];
+  const regularPool = speciesInBiome.filter(species => species.sizeTier === 'standard');
+  const discover = (species, milestone) => ({
+    ...registerCreatureDiscovery(planet, species, Math.random() < 0.2),
+    milestone
+  });
+  const allSpawns = newSizedSpecies.reverse().map(species => discover(species, SIZE_TIERS[species.sizeTier].milestone));
 
   for (const m of newlyCrossed) {
     planet.triggeredMilestones.push(m);
@@ -158,21 +171,12 @@ function processMilestonesForPlanet(planet) {
     const spawnCount = Math.random() < 0.8 ? 1 : 2;
 
     for (let i = 0; i < spawnCount; i++) {
-      let chosenSpecies = null;
+      let pool = regularPool;
       if (m === 100 && i === 0) {
-        const undiscoveredPool = pool.filter(sp => !appState.bestiary[sp.id] || !appState.bestiary[sp.id].discovered);
-        chosenSpecies = undiscoveredPool.length > 0
-          ? pickWeightedSpecies(undiscoveredPool)
-          : pickWeightedSpecies(pool);
-      } else {
-        chosenSpecies = pickWeightedSpecies(pool);
+        const undiscovered = regularPool.filter(species => !appState.bestiary[species.id]?.discovered);
+        if (undiscovered.length) pool = undiscovered;
       }
-
-      // Independent 1/5 (20%) Shiny probability
-      const isShiny = Math.random() < 0.2;
-      const result = registerCreatureDiscovery(planet, chosenSpecies, isShiny);
-      result.milestone = m;
-      allSpawns.push(result);
+      allSpawns.push(discover(pickWeightedSpecies(pool), m));
     }
   }
 
@@ -182,7 +186,7 @@ function processMilestonesForPlanet(planet) {
     .filter(b => b.unlockCount > prevDiscoveredTotal && b.unlockCount <= nextDiscoveredTotal);
 
   return {
-    crossedMilestones: newlyCrossed,
+    crossedMilestones: [...new Set(allSpawns.map(spawn => spawn.milestone))].sort((a, b) => a - b),
     spawns: allSpawns,
     newlyUnlockedBiomes
   };
@@ -234,6 +238,15 @@ function escapeHtml(str) {
 function creatureImageAttrs(species, isShiny) {
   const [primary, ...fallbacks] = getCreatureImageUrls(species, isShiny);
   return `src="${escapeHtml(primary)}" data-creature-fallback="${escapeHtml(fallbacks.join(' '))}" decoding="async"`;
+}
+
+function sizeBadge(species) {
+  if (species.sizeTier === 'standard') return '';
+  return `<span class="creature-size-badge" data-tier="${species.sizeTier}">${SIZE_TIERS[species.sizeTier].label}</span>`;
+}
+
+function formatSize(cm) {
+  return cm >= 100 ? `${cm / 100} 公尺` : `${cm} 公分`;
 }
 
 document.addEventListener('error', event => {
@@ -368,10 +381,10 @@ function renderRoute(moveFocus = false) {
   planetView.hidden = !planet;
 
   if (planet) {
-    if (appState.activeId !== planet.id) {
-      appState.activeId = planet.id;
-      saveState();
-    }
+    const discoveries = processMilestonesForPlanet(planet);
+    const switched = appState.activeId !== planet.id;
+    appState.activeId = planet.id;
+    if (switched || discoveries) saveState();
     renderPills();
     renderActiveHud();
     if (planetScene) planetScene.show();
@@ -380,6 +393,7 @@ function renderRoute(moveFocus = false) {
       planetView.scrollTop = 0;
       elHudTitle.focus({ preventScroll: true });
     }
+    if (discoveries) openDiscoveryModal(discoveries);
   } else {
     if (location.hash.startsWith('#planet/')) clearPlanetHash();
     planetScene?.hide();
@@ -417,7 +431,7 @@ function renderActiveHud(justToggledFlagId = null) {
   const creatureCount = (planet.creatures || []).length;
   elHudInhabitants.textContent = `漫步生物 ${creatureCount} 隻`;
 
-  const unclaimed = [20, 40, 60, 80, 100].find(m => !(planet.triggeredMilestones || []).includes(m));
+  const unclaimed = DISCOVERY_MILESTONES.find(m => !planet.triggeredMilestones.includes(m));
   if (unclaimed === undefined) {
     elHudNextMilestone.textContent = '生物里程碑已全數達成';
   } else {
@@ -429,6 +443,14 @@ function renderActiveHud(justToggledFlagId = null) {
 
   renderHeaderStats();
   renderFlagList(planet, biome, justToggledFlagId);
+}
+
+function savePlanetChanges(planet, { advanceMilestones = false, toggledFlagId } = {}) {
+  const discoveries = processMilestonesForPlanet(planet, advanceMilestones);
+  saveState();
+  renderPills();
+  renderActiveHud(toggledFlagId);
+  if (discoveries) openDiscoveryModal(discoveries);
 }
 
 function renderFlagList(planet, biome, justToggledFlagId) {
@@ -470,17 +492,7 @@ function renderFlagList(planet, biome, justToggledFlagId) {
 
     checkBtn.addEventListener('click', () => {
       flag.done = !flag.done;
-      let milestoneEvent = null;
-      if (flag.done) {
-        milestoneEvent = processMilestonesForPlanet(planet);
-      }
-      saveState();
-      renderPills();
-      renderActiveHud(flag.id);
-
-      if (milestoneEvent && milestoneEvent.spawns.length > 0) {
-          openDiscoveryModal(milestoneEvent);
-      }
+      savePlanetChanges(planet, { advanceMilestones: flag.done, toggledFlagId: flag.id });
     });
 
     const delBtn = document.createElement('button');
@@ -498,9 +510,7 @@ function renderFlagList(planet, biome, justToggledFlagId) {
         return;
       }
       planet.flags = planet.flags.filter(f => f.id !== flag.id);
-      saveState();
-      renderPills();
-      renderActiveHud();
+      savePlanetChanges(planet);
       showToast('已刪除階段 Flag');
     });
 
@@ -552,6 +562,7 @@ function openDiscoveryModal(event) {
           ${item.isNew ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-400 text-slate-950">NEW! 初次發現</span>' : ''}
           ${item.isShiny ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-300 text-slate-950">✨ 色違種</span>' : ''}
           <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border" style="color:${rar.color}; background:${rar.bg}; border-color:${rar.border};">${rar.label}</span>
+          ${sizeBadge(sp)}
         </div>
         <div class="text-base font-extrabold text-white truncate">${escapeHtml(sp.name)}</div>
         <div class="text-[11px] text-slate-400 mt-0.5">${sp.code}・${escapeHtml(sp.family)}</div>
@@ -745,7 +756,22 @@ const modalCreatureDetail = document.getElementById('modal-creature-detail');
 
 let bestiaryFilterPlanet = 'all';
 let bestiaryFilterRarity = 'all';
+let bestiaryFilterSize = 'all';
 let bestiaryShinyOnly = false;
+const sizeFilters = document.getElementById('bestiary-size-filters');
+
+for (const [id, tier] of Object.entries({ all: { label: '全部體型' }, ...SIZE_TIERS })) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'size-filter';
+  button.dataset.size = id;
+  button.textContent = tier.label;
+  button.addEventListener('click', () => {
+    bestiaryFilterSize = id;
+    renderBestiary();
+  });
+  sizeFilters.append(button);
+}
 
 function openBestiaryModal() {
   renderBestiary();
@@ -811,9 +837,14 @@ function renderBestiary() {
   });
 
   const btnShinyOnly = document.getElementById('btn-filter-shiny-only');
+  btnShinyOnly.setAttribute('aria-pressed', String(bestiaryShinyOnly));
   btnShinyOnly.className = bestiaryShinyOnly
     ? 'px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-300 bg-amber-400/25 text-amber-200 transition flex items-center gap-1'
     : 'px-2.5 py-1 rounded-full text-[11px] font-bold border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 transition flex items-center gap-1';
+
+  for (const button of sizeFilters.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.size === bestiaryFilterSize));
+  }
 
   const grid = document.getElementById('bestiary-grid');
   grid.innerHTML = '';
@@ -821,6 +852,7 @@ function renderBestiary() {
   const filtered = SPECIES_LIST.filter(sp => {
     if (bestiaryFilterPlanet !== 'all' && sp.planet !== bestiaryFilterPlanet) return false;
     if (bestiaryFilterRarity !== 'all' && sp.rarity !== bestiaryFilterRarity) return false;
+    if (bestiaryFilterSize !== 'all' && sp.sizeTier !== bestiaryFilterSize) return false;
     if (bestiaryShinyOnly && !appState.bestiary[sp.id]?.shinyDiscovered) return false;
     return true;
   });
@@ -837,6 +869,7 @@ function renderBestiary() {
     const rar = RARITIES[sp.rarity];
     const biome = BIOMES[sp.planet];
     const imageAttrs = creatureImageAttrs(sp, bestiaryShinyOnly && hasShiny);
+    const tier = SIZE_TIERS[sp.sizeTier];
 
     const card = document.createElement('button');
     card.type = 'button';
@@ -856,8 +889,9 @@ function renderBestiary() {
       <div class="text-xs font-bold truncate w-full mt-1 ${discovered ? 'text-white' : 'text-slate-500'}">
         ${discovered ? escapeHtml(sp.name) : '???'}
       </div>
-      <div class="text-[10px] truncate w-full text-slate-400 mt-0.5">
-        ${discovered ? rar.label : biome.name}
+      <div class="text-[10px] flex items-center justify-center gap-1 w-full text-slate-400 mt-0.5">
+        <span class="truncate">${discovered ? rar.label : biome.name}</span>
+        ${sizeBadge(sp)}
       </div>
     `;
 
@@ -865,7 +899,9 @@ function renderBestiary() {
       card.addEventListener('click', () => openCreatureDetailModal(sp.id, bestiaryShinyOnly && hasShiny));
     } else {
       card.addEventListener('click', () => {
-        showToast(`尚未發現：棲息於「${biome.name}」（${rar.label}）`);
+        showToast(tier.milestone === undefined
+          ? `尚未發現：棲息於「${biome.name}」（${rar.label}）`
+          : `在「${biome.name}」的星球達成 ${tier.milestone}% 進度時出現`);
       });
     }
     grid.appendChild(card);
@@ -918,6 +954,32 @@ function renderScaleComparisonHTML(species, isShiny) {
   `;
 }
 
+function renderSizeTierComparison(species, reference) {
+  const entries = [
+    { name: reference.name, sizeCm: reference.sizeCm, kind: 'reference' },
+    { name: '人類', sizeCm: 170, kind: 'human' },
+    { name: species.name, sizeCm: species.sizeCm, kind: species.sizeTier }
+  ];
+  const longest = Math.max(...entries.map(entry => entry.sizeCm));
+  const { multiplier } = SIZE_TIERS[species.sizeTier];
+  return `
+    <div class="size-comparison">
+      <p>體長為${escapeHtml(reference.name)}的 <strong>${multiplier} 倍</strong></p>
+      <ul>
+        ${entries.map(entry => `
+          <li>
+            <span>${escapeHtml(entry.name)}</span>
+            <span class="size-comparison-length">${formatSize(entry.sizeCm)}</span>
+            <span class="size-comparison-track" aria-hidden="true">
+              <span data-kind="${entry.kind}" style="width: ${entry.sizeCm / longest * 100}%"></span>
+            </span>
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+  `;
+}
+
 let detailViewingShiny = false;
 function openCreatureDetailModal(speciesId, showShinyInitial = false) {
   const sp = SPECIES_MAP[speciesId];
@@ -935,7 +997,9 @@ function renderCreatureDetailPanel(sp, entry) {
   const rar = RARITIES[sp.rarity];
   const hasShiny = Boolean(entry.shinyDiscovered);
   const cousins = (SPECIES_BY_FAMILY[sp.family] || []).filter(c => c.id !== sp.id);
-  const sizeText = sp.sizeCm >= 100 ? `${(sp.sizeCm / 100).toFixed(2)} 公尺` : `${sp.sizeCm} 公分`;
+  const sizeReference = SPECIES_MAP[sp.sizeReferenceId];
+  const sizeText = formatSize(sp.sizeCm);
+  const weightText = sp.weightKg >= 1000 ? `${sp.weightKg / 1000} 公噸` : `${sp.weightKg} kg`;
   const imageAttrs = creatureImageAttrs(sp, detailViewingShiny);
 
   const panel = document.getElementById('creature-detail-panel');
@@ -946,6 +1010,7 @@ function renderCreatureDetailPanel(sp, entry) {
         <div class="flex items-center gap-1.5 flex-wrap mb-1">
           <span class="text-[11px] font-mono font-bold text-slate-400">${sp.code}</span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" style="color:${rar.color}; background:${rar.bg}; border-color:${rar.border};">${rar.label}</span>
+          ${sizeBadge(sp)}
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-slate-200">
             <span class="w-1.5 h-1.5 rounded-full ${biome.dotClass}"></span>
             ${biome.name}
@@ -1002,7 +1067,7 @@ function renderCreatureDetailPanel(sp, entry) {
         </div>
         <div class="rounded-2xl p-2.5 bg-white/[0.05] border border-white/10 text-center">
           <div class="text-[10px] text-slate-400">平均體重</div>
-          <div class="text-xs font-bold text-white mt-0.5">${sp.weightKg} kg</div>
+          <div class="text-xs font-bold text-white mt-0.5">${weightText}</div>
         </div>
         <div class="rounded-2xl p-2.5 bg-white/[0.05] border border-white/10 text-center">
           <div class="text-[10px] text-slate-400">遭遇次數</div>
@@ -1023,14 +1088,14 @@ function renderCreatureDetailPanel(sp, entry) {
 
       <!-- Visual Scale Ruler -->
       <div>
-        <div class="text-xs font-bold text-slate-300 mb-1.5">比例尺對照（與 170 cm 人類比較）</div>
-        ${renderScaleComparisonHTML(sp, detailViewingShiny && hasShiny)}
+        <div class="text-xs font-bold text-slate-300 mb-1.5">比例尺對照</div>
+        ${sizeReference ? renderSizeTierComparison(sp, sizeReference) : renderScaleComparisonHTML(sp, detailViewingShiny && hasShiny)}
       </div>
 
       <!-- Cross-Planet Subspecies Family -->
       <div class="rounded-2xl p-3 bg-white/[0.05] border border-white/10">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-200">跨星球演化亞種</span>
+          <span class="text-xs font-bold text-slate-200">同家族生物</span>
           <span class="text-[11px] font-semibold text-sky-300">${escapeHtml(sp.family)}</span>
         </div>
         <div id="detail-cousins" class="flex flex-wrap gap-1.5"></div>
@@ -1145,11 +1210,8 @@ function bindUiEvents() {
       p.title = title;
       p.biome = selectedBiomeId;
       p.flags = validFlags;
-      saveState();
-
-      renderPills();
-      renderActiveHud();
       modalPlanet.classList.remove('active');
+      savePlanetChanges(p);
       showToast('已更新星球與階段');
     }
   });

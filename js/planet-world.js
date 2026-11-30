@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BIOMES } from './config.js';
-import { SPECIES_MAP } from './catalog.js';
+import { SIZE_TIERS, SPECIES_MAP } from './catalog.js';
 import { hashString, mulberry32 } from './random.js';
 import {
   PLANET_RADIUS, ELEVATION_HEIGHT, WATER_RADIUS, computeElevation,
@@ -60,8 +60,13 @@ function createWalkingSticker(instance, species, texture, popIn, yaw) {
 
   const aerial = species.isAerial;
   const hopping = species.bodyType === 'slime' || species.bodyType === 'puffball';
-  const baseSize = species.bodyType === 'whale' ? 0.70 : hopping ? 0.52 : 0.59;
-  const angle = (rand() - 0.5) * (popIn ? 1.4 : 2.6) - yaw;
+  const tier = SIZE_TIERS[species.sizeTier];
+  const standardSize = species.bodyType === 'whale' ? 0.70 : hopping ? 0.52 : 0.59;
+  const baseSize = standardSize * tier.spriteScale;
+  const speed = aerial ? 0.24 + rand() * 0.14 : species.bodyType === 'turtle' ? 0.11 + rand() * 0.05 : 0.18 + rand() * 0.12;
+  const spread = species.sizeTier === 'standard' ? (popIn ? 1.4 : 2.6) : 0.75;
+  const offset = { standard: 0, large: -0.50, giant: 0.51 }[species.sizeTier];
+  const angle = (rand() - 0.5) * spread + offset - yaw;
   const y = (rand() - 0.5) * 1.22;
   const r = Math.sqrt(1 - y * y);
   const position = new THREE.Vector3(Math.sin(angle) * r, y, Math.cos(angle) * r);
@@ -74,10 +79,10 @@ function createWalkingSticker(instance, species, texture, popIn, yaw) {
     walking: true,
     timer: 2 + rand() * 3.5,
     turnRate: (rand() - 0.5) * 0.55,
-    speed: aerial ? 0.24 + rand() * 0.14 : species.bodyType === 'turtle' ? 0.11 + rand() * 0.05 : 0.18 + rand() * 0.12,
-    hopSpeed: aerial ? 2.6 : hopping ? 7.4 : 6,
-    hopHeight: aerial ? 0.07 : hopping ? 0.14 : 0.085,
-    altitude: aerial ? 0.53 + rand() * 0.22 : 0.23,
+    speed: speed * tier.pace,
+    hopSpeed: (aerial ? 2.6 : hopping ? 7.4 : 6) * tier.pace,
+    hopHeight: (aerial ? 0.07 : hopping ? 0.14 : 0.085) * tier.pace,
+    altitude: (aerial ? 0.53 + rand() * 0.22 : 0.23) + (baseSize - standardSize) * 0.32,
     phase: rand() * Math.PI * 2
   };
 }

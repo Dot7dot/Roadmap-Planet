@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "astral-10",
+    "index": 10,
+    "name": "星環史萊姆",
+    "rarity": "rare",
+    "family": "苔蘚史萊姆族",
+    "bodyType": "slime",
+    "sizeTier": "large",
+    "sizeReferenceId": "astral-4",
+    "weightKg": 118,
+    "diet": "液態星光與聖殿星砂",
+    "lore": "體內的星砂會結成一圈環繞身體的細帶。牠緩慢爬過階梯時，環上的亮點會依照腳下石板的星圖重新排列。",
+    "shinyDesc": "凝膠變成珊瑚粉與深紫，星環以金色光點取代銀白星砂。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "astral-11",
+    "index": 11,
+    "name": "天狼星冕狐",
+    "rarity": "endangered",
+    "family": "羽翼星狐族",
+    "bodyType": "fox",
+    "sizeTier": "giant",
+    "sizeReferenceId": "astral-7",
+    "weightKg": 6800,
+    "diet": "聖殿星露與彗星果",
+    "lore": "沉睡時，七條寬尾會圍成一圈護住身體。甦醒後牠總會朝天狼星的方向伸展尾翼，額上的星晶也會隨之亮起。",
+    "shinyDesc": "深靛皮毛化成明亮金色，尾翼末端呈現紫紅暈光。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];
