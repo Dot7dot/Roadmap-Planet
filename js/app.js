@@ -1211,6 +1211,18 @@ function renderCreatureDetailPanel(sp, entry) {
  * 11. UI EVENT BINDINGS
  * ========================================================================= */
 function bindUiEvents() {
+  // Keep browser zoom gestures from scaling the application in Safari and on trackpads.
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(type, event => event.preventDefault(), { passive: false });
+  }
+  document.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey) event.preventDefault();
+  }, { passive: false });
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.isComposing
+        && ['+', '=', '-'].includes(event.key)) event.preventDefault();
+  });
+
   // Quick add flag
   document.getElementById('form-quick-flag').addEventListener('submit', (e) => {
     e.preventDefault();
