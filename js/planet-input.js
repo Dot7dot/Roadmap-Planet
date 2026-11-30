@@ -1,5 +1,5 @@
 export const MIN_ZOOM = 0.35;
-export const MAX_ZOOM = 1.60;
+export const MAX_ZOOM = 3;
 
 export function bindPlanetInput(canvas, { rotate, zoom, interact }) {
   const pointers = new Map();

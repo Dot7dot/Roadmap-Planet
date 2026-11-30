@@ -3,7 +3,7 @@ import { getCreatureImageUrls } from './catalog.js';
 import { ENVIRONMENTS } from './environments/index.js';
 import { mulberry32 } from './random.js';
 import { createPlanetWorld } from './planet-world.js?v=mobile-1';
-import { bindPlanetInput, MIN_ZOOM, MAX_ZOOM } from './planet-input.js';
+import { bindPlanetInput, MIN_ZOOM, MAX_ZOOM } from './planet-input.js?v=zoom-300';
 
 const DEFAULT_PITCH = 0.22;
 const DEFAULT_YAW = -0.18;
