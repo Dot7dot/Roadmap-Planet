@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "aurora-10",
+    "index": 10,
+    "name": "冰柱鎧螯蟹",
+    "rarity": "rare",
+    "family": "珊瑚寄居蟹族",
+    "bodyType": "crab",
+    "sizeTier": "large",
+    "sizeReferenceId": "aurora-4",
+    "weightKg": 260,
+    "diet": "冰湖藻類與礦鹽",
+    "lore": "雙螯覆有藍色冰晶，可以在薄冰上鑿出有通風口的洞穴。寒潮來臨時，牠會帶著殼下的小生物一起搬到深水處。",
+    "shinyDesc": "螯上的藍晶變成暖金色，殼尖泛著粉紫的極光。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "aurora-11",
+    "index": 11,
+    "name": "極光冰脊鯨",
+    "rarity": "endangered",
+    "family": "雲端小鯨族",
+    "bodyType": "whale",
+    "sizeTier": "giant",
+    "sizeReferenceId": "aurora-8",
+    "weightKg": 135000,
+    "diet": "極光粒子與高空雪霧",
+    "lore": "背上的冰脊會隨極光亮起。牠沿著冰原上空緩慢巡游，轉身時會揚起一道細長的雪帶。",
+    "shinyDesc": "鯨身化成冰白色，冰脊折射出紫紅與薄荷綠的光。",
+    "isAerial": true,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];

@@ -12,15 +12,25 @@ const catalogs = { emerald, sakura, amber, aurora, nebula, magma, aether, astral
 const assetRoot = new URL('../assets/creatures/', import.meta.url);
 const placeholder = new URL('placeholder.webp', assetRoot).href;
 
+export const SIZE_TIERS = {
+  standard: { label: '一般', multiplier: 1, spriteScale: 1, pace: 1 },
+  large: { label: '大型', multiplier: 4, milestone: 60, spriteScale: 2.15, pace: 0.77 },
+  giant: { label: '巨型', multiplier: 8, milestone: 100, spriteScale: 3.25, pace: 0.58 }
+};
+
 export const SPECIES_MAP = Object.create(null);
 export const SPECIES_BY_PLANET = Object.create(null);
 export const SPECIES_BY_FAMILY = Object.create(null);
 
 export const SPECIES_LIST = BIOME_ORDER.flatMap(planet => {
   const biomeNumber = String(BIOMES[planet].index).padStart(2, '0');
-  const speciesForPlanet = catalogs[planet].map(record => {
+  const records = catalogs[planet];
+  const speciesForPlanet = records.map(record => {
     const speciesNumber = String(record.index).padStart(2, '0');
-    const species = { ...record, planet, code: `RP-${biomeNumber}-${speciesNumber}` };
+    const sizeTier = record.sizeTier ?? 'standard';
+    const reference = records.find(candidate => candidate.id === record.sizeReferenceId);
+    const sizeCm = reference ? reference.sizeCm * SIZE_TIERS[sizeTier].multiplier : record.sizeCm;
+    const species = { ...record, planet, code: `RP-${biomeNumber}-${speciesNumber}`, sizeTier, sizeCm };
     SPECIES_MAP[species.id] = species;
     (SPECIES_BY_FAMILY[species.family] ||= []).push(species);
     return species;

@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "sakura-10",
+    "index": 10,
+    "name": "花冠翼狐",
+    "rarity": "rare",
+    "family": "羽翼星狐族",
+    "bodyType": "fox",
+    "sizeTier": "large",
+    "sizeReferenceId": "sakura-7",
+    "weightKg": 680,
+    "diet": "櫻果與花蜜",
+    "lore": "額間花冠會隨季節換色。牠張開兩側的大耳翼掠過林間，尾巴捲起的氣流會把花粉帶去對岸。",
+    "shinyDesc": "櫻粉毛皮變為淡紫色，耳翼與尾梢如月光般透亮。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "sakura-11",
+    "index": 11,
+    "name": "千櫻天幕蛾",
+    "rarity": "endangered",
+    "family": "稜鏡星蛾族",
+    "bodyType": "moth",
+    "sizeTier": "giant",
+    "sizeReferenceId": "sakura-9",
+    "weightKg": 290,
+    "diet": "夜櫻花蜜與晶露",
+    "lore": "翼上的花紋像層層展開的櫻花。黃昏時，牠們在千年櫻樹上方徐徐繞行，翅膀掃過時漫天花瓣會逆風升起。",
+    "shinyDesc": "翅膀轉為深靛與金粉色，成對的眼斑閃起玫瑰色光芒。",
+    "isAerial": true,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];

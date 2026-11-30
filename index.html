@@ -261,7 +261,7 @@
   </div>
 
   <!-- =========================================================================
-       MODAL 2: ALIEN CREATURE BESTIARY (72 STICKER SPECIES)
+       MODAL 2: ALIEN CREATURE BESTIARY
        ========================================================================= -->
   <div
     id="modal-bestiary"
@@ -274,9 +274,9 @@
         <div>
           <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
             <span>外星生物圖鑑</span>
-            <span id="bestiary-total-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums">0 / 72</span>
+            <span id="bestiary-total-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums"></span>
           </h2>
-          <p id="bestiary-sub-stats" class="text-[11px] text-slate-400 mt-0.5">色違種已收錄 0 / 72・點擊已發現生物查看比例尺與亞種</p>
+          <p id="bestiary-sub-stats" class="text-[11px] text-slate-400 mt-0.5"></p>
         </div>
         <button id="btn-close-bestiary" type="button" class="p-2 rounded-full bg-white/10 hover:bg-white/15 text-slate-300" aria-label="關閉圖鑑">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -289,7 +289,7 @@
       <div id="bestiary-planet-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 shrink-0"></div>
 
       <!-- Rarity Filter Chips + Shiny Only Toggle -->
-      <div class="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-white/10 shrink-0 flex-wrap">
+      <div class="flex items-center justify-between gap-2 pb-2 shrink-0 flex-wrap">
         <div id="bestiary-rarity-filters" class="flex items-center gap-1.5 flex-wrap"></div>
         <button
           id="btn-filter-shiny-only"
@@ -300,6 +300,8 @@
           <span>僅看色違</span>
         </button>
       </div>
+
+      <div id="bestiary-size-filters" class="flex items-center gap-1.5 flex-wrap shrink-0 pb-2.5 mb-2 border-b border-white/10" role="group" aria-label="依體型篩選"></div>
 
       <!-- Sticker Cards Grid -->
       <div id="bestiary-grid" class="flex-1 overflow-y-auto thin-scroll grid grid-cols-3 sm:grid-cols-4 gap-2.5 pr-1 content-start"></div>

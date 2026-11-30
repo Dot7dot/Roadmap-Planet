@@ -6,18 +6,20 @@
 
 ## 生物資料與圖片
 
-72 種生物依星域和生物 ID 分類。每個星域的 `catalog.js` 可用生物名稱、家族或稀有度查找，並設定一般與色違版本的圖片檔名。
+88 種生物依星域和生物 ID 分類。圖鑑可按一般、大型與巨型篩選。每個星域的 `catalog.js` 可用生物名稱、家族或稀有度查找，並設定一般與色違版本的圖片檔名。
 
-| 星域 | 資料與圖片 |
-| --- | --- |
-| 翡翠星域 | [emerald](assets/creatures/emerald/) |
-| 櫻花星域 | [sakura](assets/creatures/sakura/) |
-| 琥珀綠洲 | [amber](assets/creatures/amber/) |
-| 極光冰原 | [aurora](assets/creatures/aurora/) |
-| 星雲珊瑚 | [nebula](assets/creatures/nebula/) |
-| 熔岩鍛爐 | [magma](assets/creatures/magma/) |
-| 浮空秘境 | [aether](assets/creatures/aether/) |
-| 星辰聖殿 | [astral](assets/creatures/astral/) |
+每個星域各有一種大型與巨型生物，在星球進度達到 60% 與 100% 時出現。已達進度的星球進入後也會發現牠們。體長依同星域的同家族參考物種計算，大型為 4 倍，巨型為 8 倍。3D 貼紙採較小的放大比例，圖鑑內的比例尺顯示實際體長。
+
+| 星域 | 大型 | 巨型 | 資料與圖片 |
+| --- | --- | --- | --- |
+| 翡翠星域 | 森冠陸龜（3.12 m） | 林海背鯨（16.8 m） | [emerald](assets/creatures/emerald/) |
+| 櫻花星域 | 花冠翼狐（3.36 m） | 千櫻天幕蛾（4.96 m） | [sakura](assets/creatures/sakura/) |
+| 琥珀綠洲 | 砂脊棘守宮（2.24 m） | 琥珀碑甲龜（7.36 m） | [amber](assets/creatures/amber/) |
+| 極光冰原 | 冰柱鎧螯蟹（1.6 m） | 極光冰脊鯨（22.4 m） | [aurora](assets/creatures/aurora/) |
+| 星雲珊瑚 | 虹穹水母（1.92 m） | 星礁堡壘蟹（3.68 m） | [nebula](assets/creatures/nebula/) |
+| 熔岩鍛爐 | 熔脊陸龜（3.84 m） | 火山冠守宮（4.8 m） | [magma](assets/creatures/magma/) |
+| 浮空秘境 | 馱雲絨獸（1.12 m） | 天帆風鈴水母（3.68 m） | [aether](assets/creatures/aether/) |
+| 星辰聖殿 | 星環史萊姆（1.44 m） | 天狼星冕狐（7.6 m） | [astral](assets/creatures/astral/) |
 
 ### 在 GitHub 更換圖片
 

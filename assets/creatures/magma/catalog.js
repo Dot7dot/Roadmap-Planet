@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "magma-10",
+    "index": 10,
+    "name": "熔脊陸龜",
+    "rarity": "rare",
+    "family": "晶殼陸龜族",
+    "bodyType": "turtle",
+    "sizeTier": "large",
+    "sizeReferenceId": "magma-1",
+    "weightKg": 3800,
+    "diet": "地熱礦泥與暖泉藻",
+    "lore": "玄武岩背甲的縫隙會釋出熱氣。牠常趴在熔岩河邊休息，龜甲冷卻的岩片讓岸上的苔類有了落腳處。",
+    "shinyDesc": "背脊的橘紅熔光變成明亮青藍，甲片沉為灰紫色。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "magma-11",
+    "index": 11,
+    "name": "火山冠守宮",
+    "rarity": "endangered",
+    "family": "焰尾守宮族",
+    "bodyType": "gecko",
+    "sizeTier": "giant",
+    "sizeReferenceId": "magma-3",
+    "weightKg": 1650,
+    "diet": "火山果與地熱甲蟲",
+    "lore": "頭冠由六塊火山晶石構成，受到震動就會發光。牠用長尾保持平衡，能沿著岩漿留下的崎嶇邊坡爬行。",
+    "shinyDesc": "火山冠發出紫藍冷焰，黝黑鱗片染上銀色斑點。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];

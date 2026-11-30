@@ -160,5 +160,43 @@ export default [
       "normal": "normal.webp",
       "shiny": "shiny.webp"
     }
+  },
+  {
+    "id": "emerald-10",
+    "index": 10,
+    "name": "森冠陸龜",
+    "rarity": "rare",
+    "family": "晶殼陸龜族",
+    "bodyType": "turtle",
+    "sizeTier": "large",
+    "sizeReferenceId": "emerald-4",
+    "weightKg": 1950,
+    "diet": "蕨根、硬果與林地苔蘚",
+    "lore": "背甲是一片濃密的迷你林地。牠每年循同一條老路遷徙，把藏在苔蘚裡的樹種帶到林間空地。",
+    "shinyDesc": "背甲變為霜白玉色，長出銅金色樹冠與翡翠新葉。",
+    "isAerial": false,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
+  },
+  {
+    "id": "emerald-11",
+    "index": 11,
+    "name": "林海背鯨",
+    "rarity": "endangered",
+    "family": "雲端小鯨族",
+    "bodyType": "whale",
+    "sizeTier": "giant",
+    "sizeReferenceId": "emerald-8",
+    "weightKg": 76000,
+    "diet": "晨霧與高空孢子",
+    "lore": "長滿森林的脊背常被低空旅人誤認為浮島。乾季時牠游向林木稀疏的地帶，讓收集的晨霧化成雨水。",
+    "shinyDesc": "背部雲林呈現藍紫色，魚鰭邊緣亮起淡金光點。",
+    "isAerial": true,
+    "images": {
+      "normal": "normal.webp",
+      "shiny": "shiny.webp"
+    }
   }
 ];
