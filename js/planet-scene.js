@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.min.js';
-import { BIOMES } from './config.js';
 import { getCreatureImageUrls } from './catalog.js';
+import { ENVIRONMENTS } from './environments/index.js';
 import { mulberry32 } from './random.js';
 import { createPlanetWorld } from './planet-world.js';
 
@@ -84,20 +84,20 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
 
   const renderer = new THREE.WebGLRenderer({ canvas, context });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.12;
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-3.25, 3.25, 3.25, -3.25, 0.1, 65);
   camera.position.set(0, 0.28, 10);
   const pivot = new THREE.Group();
   pivot.rotation.set(DEFAULT_PITCH, DEFAULT_YAW, 0);
-  const keyLight = new THREE.DirectionalLight(0xfff0d7, 2.75);
+  const keyLight = new THREE.DirectionalLight(0xfff4e4, 2.95);
   keyLight.position.set(-4, 6, 5);
-  const rim = new THREE.DirectionalLight(0x7bcde9, 1.65);
+  const rim = new THREE.DirectionalLight(0x7bcde9, 1.28);
   rim.position.set(3, 1, -5);
   const glowTexture = createGlowTexture();
   const stars = createStarfield(glowTexture);
-  scene.add(pivot, keyLight, rim, stars, new THREE.HemisphereLight(0xcde6ff, 0x475573, 1.45));
+  scene.add(pivot, keyLight, rim, stars, new THREE.HemisphereLight(0xcfe4ff, 0x454759, 1.26));
 
   const textures = createTextureCache(requestFrame);
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,7 +134,7 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
     camera.bottom = -height * viewSpan;
     camera.updateProjectionMatrix();
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.8, Math.sqrt(1_800_000 / (width * height)));
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2_200_000 / (width * height)));
     if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     requestFrame();
@@ -203,7 +203,8 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
       world = createPlanetWorld(planet, glowTexture, textures.get);
       worldId = planet.id;
       worldBiome = planet.biome;
-      rim.color.setHex(BIOMES[planet.biome].haloColor).lerp(new THREE.Color(0xc1ddff), 0.58);
+      const { sky } = ENVIRONMENTS[planet.biome] || ENVIRONMENTS.emerald;
+      rim.color.setHex(sky.horizon).lerp(new THREE.Color(0xc1ddff), 0.46);
       visualProgress = progress;
       world.setProgress(progress);
       pivot.add(world.root);
