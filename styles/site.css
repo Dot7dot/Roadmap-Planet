@@ -461,6 +461,8 @@ h1[tabindex="-1"]:focus {
   border-radius: 24px;
   background:
     radial-gradient(ellipse at 48% 43%, #193054 0, #101a32 54%, #0a1121 100%);
+  background:
+    radial-gradient(ellipse at 43% 38%, color-mix(in srgb, #182945, var(--accent-glow) 24%) 0, #101a32 54%, #0a1121 100%);
 }
 
 #planet-canvas {

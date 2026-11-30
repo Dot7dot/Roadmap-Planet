@@ -1,12 +1,12 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BIOMES } from './config.js';
 import { SIZE_TIERS, SPECIES_MAP } from './catalog.js';
+import { ENVIRONMENTS } from './environments/index.js';
 import { hashString, mulberry32 } from './random.js';
-import {
-  PLANET_RADIUS, ELEVATION_HEIGHT, WATER_RADIUS, computeElevation,
-  createPlanetSurface, createAtmosphere, createPlanetRing
-} from './planet-surface.js';
-import { createCloudMesh, createRoadmapFlag, createSurfaceDecorations } from './planet-decorations.js';
+import { PLANET_RADIUS, terrainSampler } from './planet-terrain.js';
+import { createPlanetSurface } from './planet-surface.js';
+import { createAtmosphere, createCloudLayer, createPlanetRing, createPolarLights } from './planet-atmosphere.js';
+import { createRoadmapFlag, createSurfaceDecorations } from './planet-decorations.js';
 
 function createFireflies(biome, rand, glowTexture) {
   const count = 48;
@@ -23,31 +23,13 @@ function createFireflies(biome, rand, glowTexture) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   return new THREE.Points(geometry, new THREE.PointsMaterial({
     color: biome.particleColor,
-    size: 0.075,
+    size: 2.6,
+    sizeAttenuation: false,
     map: glowTexture,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   }));
-}
-
-function createClouds(root, biome, rand) {
-  return Array.from({ length: 8 }, (_, index) => {
-    const orbit = new THREE.Group();
-    const cloud = createCloudMesh(biome, rand);
-    const radius = PLANET_RADIUS + 0.55 + rand() * 0.38;
-    const latitude = (rand() - 0.5) * 1.6;
-    const longitude = index * Math.PI / 4 + rand() * 0.4;
-    cloud.position.set(
-      radius * Math.cos(latitude) * Math.cos(longitude),
-      radius * Math.sin(latitude),
-      radius * Math.cos(latitude) * Math.sin(longitude)
-    );
-    cloud.lookAt(0, 0, 0);
-    orbit.add(cloud);
-    root.add(orbit);
-    return { orbit, cloud, speed: 0.025 + rand() * 0.048, threshold: 72 + index * 2.3 };
-  });
 }
 
 function createWalkingSticker(instance, species, texture, popIn, yaw) {
@@ -87,7 +69,7 @@ function createWalkingSticker(instance, species, texture, popIn, yaw) {
   };
 }
 
-function moveSticker(item, seed, waterRadius, dt, reducedMotion) {
+function moveSticker(item, sampleHeight, liquidRadius, dt, reducedMotion) {
   const { sprite, position, direction } = item;
   const image = sprite.material.map.image;
   if (!image) return;
@@ -114,8 +96,8 @@ function moveSticker(item, seed, waterRadius, dt, reducedMotion) {
   }
   item.phase += dt * (item.walking ? item.hopSpeed : 2.2);
 
-  const elevation = computeElevation(position.x, position.y, position.z, seed);
-  const surface = Math.max(waterRadius, PLANET_RADIUS + elevation * ELEVATION_HEIGHT);
+  const elevation = sampleHeight(position.x, position.y, position.z);
+  const surface = Math.max(liquidRadius, PLANET_RADIUS + elevation);
   const wave = Math.sin(item.phase);
   let hop = wave * item.hopHeight;
   if (!item.aerial) hop = item.walking ? Math.abs(hop) : wave * 0.015;
@@ -126,44 +108,46 @@ function moveSticker(item, seed, waterRadius, dt, reducedMotion) {
 export function createPlanetWorld(planet, glowTexture, getTexture) {
   const root = new THREE.Group();
   const biome = BIOMES[planet.biome] || BIOMES.emerald;
+  const environment = ENVIRONMENTS[biome.id];
   const hash = hashString(planet.id);
-  const seed = (hash % 1000) * 0.013;
+  const seed = (hash % 1000003) / 1000003 * 13;
   const rand = mulberry32(hash);
   const time = { value: 0 };
   const progress = { value: 0 };
-  const { land, water } = createPlanetSurface(biome, seed, time, progress);
-  const atmosphere = createAtmosphere(biome);
-  const ring = createPlanetRing(biome);
-  const flag = createRoadmapFlag(biome, seed);
+  const seaLevel = { value: -0.22 };
+  const sampleHeight = terrainSampler(environment, seed);
+  const { land, liquid } = createPlanetSurface(biome, environment, sampleHeight, seed, time, progress, seaLevel);
+  const atmosphere = createAtmosphere(environment.sky, progress);
+  const ring = createPlanetRing(biome, seed);
+  const flag = createRoadmapFlag(biome, sampleHeight);
   const fireflies = createFireflies(biome, rand, glowTexture);
-  const setSurfaceProgress = createSurfaceDecorations(root, biome, seed, rand);
-  const clouds = createClouds(root, biome, rand);
+  const setSurfaceProgress = createSurfaceDecorations(root, environment, sampleHeight, seed, rand);
+  const clouds = createCloudLayer(environment.sky, seed, time, progress, environment.surface.liquid === 'vapor');
+  const aurora = environment.surface.liquid === 'ice' ? createPolarLights(seed, time, progress) : null;
   const stickers = new Map();
-  root.add(land, water, atmosphere, ring, flag.group, fireflies);
+  root.add(land, liquid, flag.group, atmosphere, clouds, ring, fireflies);
+  if (aurora) root.add(aurora);
 
   return {
     root,
     setProgress(value) {
       progress.value = value;
-      const waterLevel = THREE.MathUtils.smoothstep(value, 0, 22);
-      water.scale.setScalar(0.915 + waterLevel * 0.085);
-      water.visible = waterLevel > 0.01;
-      atmosphere.material.uniforms.uStrength.value = 0.18 + value * 0.0037;
+      const waterLevel = THREE.MathUtils.smoothstep(value, 0, 20);
+      seaLevel.value = -0.22 * (1 - waterLevel);
+      liquid.scale.setScalar(1 + seaLevel.value / PLANET_RADIUS);
+      liquid.visible = waterLevel > 0.01;
 
       setSurfaceProgress(value);
       flag.setProgress(value);
-      for (const { cloud, threshold } of clouds) {
-        const scale = THREE.MathUtils.smoothstep(value, threshold, threshold + 12);
-        cloud.visible = scale > 0.01;
-        cloud.scale.setScalar(scale);
-      }
+      clouds.visible = value > 27;
+      if (aurora) aurora.visible = value > 30;
 
       const glimmers = THREE.MathUtils.smoothstep(value, 74, 100);
       fireflies.visible = glimmers > 0;
-      fireflies.material.opacity = glimmers * 0.82;
+      fireflies.material.opacity = glimmers * 0.65;
       const complete = THREE.MathUtils.smoothstep(value, 94, 100);
       ring.visible = complete > 0;
-      ring.material.uniforms.uStrength.value = complete * 0.62;
+      ring.material.uniforms.uStrength.value = complete * 0.69;
     },
     syncCreatures(creatures, popIn, yaw) {
       for (const instance of creatures) {
@@ -181,13 +165,11 @@ export function createPlanetWorld(planet, glowTexture, getTexture) {
         root.position.y = Math.sin(time.value * 0.9) * 0.045;
         flag.animate(time.value);
         fireflies.rotation.y -= dt * 0.21;
-        for (const { orbit, cloud, speed } of clouds) {
-          if (cloud.visible) orbit.rotation.y += dt * speed;
-        }
       }
 
+      const liquidRadius = liquid.visible ? PLANET_RADIUS + seaLevel.value : 0;
       for (const item of stickers.values()) {
-        moveSticker(item, seed, water.visible ? WATER_RADIUS * water.scale.x : 0, dt, reducedMotion);
+        moveSticker(item, sampleHeight, liquidRadius, dt, reducedMotion);
       }
     },
     dispose() {
