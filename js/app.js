@@ -386,7 +386,7 @@ function loadPlanetScene(compatibleOnly = false) {
     if (!compatibleOnly) {
       try {
         // Pages can serve older cached modules until their cache expires.
-        const { createPlanetScene } = await import('./planet-scene.js?v=mobile-1');
+        const { createPlanetScene } = await import('./planet-scene.js?v=zoom-300');
         attachPlanetScene(createPlanetScene({
           ...options, canvas: document.getElementById('planet-canvas'), onFailure: switchToCompatibleScene
         }));
@@ -395,7 +395,7 @@ function loadPlanetScene(compatibleOnly = false) {
         console.warn('3D planet startup failed:', error);
       }
     }
-    const { createCanvasPlanetScene } = await import('./planet-canvas.js');
+    const { createCanvasPlanetScene } = await import('./planet-canvas.js?v=zoom-300');
     attachPlanetScene(createCanvasPlanetScene({
       ...options, canvas: document.getElementById('planet-compat-canvas')
     }));
