@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.min.js';
-import { createTerrainGeometry } from './planet-terrain.js';
+import { createTerrainGeometry } from './planet-terrain.js?v=mobile-1';
 import { noiseGLSL, cloudShapeGLSL } from './planet-shaders.js';
 
 const liquidModes = { ocean: 0, lake: 1, oasis: 2, ice: 3, reef: 4, lava: 5, vapor: 6, cosmic: 7 };
@@ -209,8 +209,8 @@ function createLiquidMaterial(surface, seed, time, seaLevel) {
   return material;
 }
 
-export function createPlanetSurface(biome, environment, sampleHeight, seed, time, progress, seaLevel) {
-  const geometry = createTerrainGeometry(sampleHeight);
+export function createPlanetSurface(biome, environment, sampleHeight, seed, time, progress, seaLevel, compact) {
+  const geometry = createTerrainGeometry(sampleHeight, compact);
   return {
     land: new THREE.Mesh(geometry.land, createLandMaterial(environment, biome, seed, time, progress, seaLevel)),
     liquid: new THREE.Mesh(geometry.liquid, createLiquidMaterial(environment.surface, seed, time, seaLevel))

@@ -334,7 +334,7 @@ function renderPills() {
 }
 
 function updateZoomControls() {
-  const ready = planetStage.dataset.scene === 'ready' && zoomState;
+  const ready = ['ready', 'compatible'].includes(planetStage.dataset.scene) && zoomState;
   zoomOut.disabled = !ready || zoomState.atMin;
   zoomReset.disabled = !ready;
   zoomIn.disabled = !ready || zoomState.atMax;
@@ -343,30 +343,67 @@ function updateZoomControls() {
 
 function setSceneStatus(status) {
   planetStage.dataset.scene = status;
-  sceneMessage.textContent = status === 'failed' ? '此裝置目前無法顯示 3D 星球。' : '載入 3D 星球…';
+  sceneMessage.textContent = status === 'failed' ? '星球載入失敗，請重新載入頁面。' : '載入星球…';
+  document.getElementById('scene-hint').textContent = status === 'compatible'
+    ? '相容模式 · 拖曳旋轉或縮放'
+    : '拖曳旋轉 · 滾輪或雙指縮放';
   updateZoomControls();
 }
 
-function loadPlanetScene() {
-  if (sceneLoad) return;
-  sceneLoad = import('./planet-scene.js').then(({ createPlanetScene }) => {
-    planetScene = createPlanetScene({
-      stage: planetStage,
-      canvas: document.getElementById('planet-canvas'),
-      onStatus: setSceneStatus,
-      onZoom: value => {
-        zoomState = value;
-        updateZoomControls();
-      }
-    });
+function attachPlanetScene(scene) {
+  try {
     if (!planetView.hidden) {
       const planet = getActivePlanet();
-      planetScene.setPlanet(planet, getPlanetProgress(planet));
-      planetScene.show();
+      scene.setPlanet(planet, getPlanetProgress(planet));
+      scene.show();
     }
-  }).catch(error => {
-    console.warn('3D scene initialization failed:', error);
+    planetScene = scene;
+  } catch (error) {
+    scene.dispose();
+    throw error;
+  }
+}
+
+function switchToCompatibleScene(error) {
+  console.warn('3D planet rendering failed:', error);
+  planetScene?.dispose();
+  planetScene = undefined;
+  loadPlanetScene(true);
+}
+
+function loadPlanetScene(compatibleOnly = false) {
+  if (sceneLoad) return;
+  setSceneStatus('loading');
+  const options = {
+    stage: planetStage,
+    onStatus: setSceneStatus,
+    onZoom: value => {
+      zoomState = value;
+      updateZoomControls();
+    }
+  };
+  sceneLoad = (async () => {
+    if (!compatibleOnly) {
+      try {
+        // Pages can serve older cached modules until their cache expires.
+        const { createPlanetScene } = await import('./planet-scene.js?v=mobile-1');
+        attachPlanetScene(createPlanetScene({
+          ...options, canvas: document.getElementById('planet-canvas'), onFailure: switchToCompatibleScene
+        }));
+        return;
+      } catch (error) {
+        console.warn('3D planet startup failed:', error);
+      }
+    }
+    const { createCanvasPlanetScene } = await import('./planet-canvas.js');
+    attachPlanetScene(createCanvasPlanetScene({
+      ...options, canvas: document.getElementById('planet-compat-canvas')
+    }));
+  })().catch(error => {
+    console.warn('Planet compatibility mode failed:', error);
     setSceneStatus('failed');
+  }).finally(() => {
+    sceneLoad = undefined;
   });
 }
 
@@ -412,7 +449,18 @@ function renderActiveHud(justToggledFlagId = null) {
 
   const preview = getBiomePreview(biome.id);
   if (scenePreview.src !== preview) scenePreview.src = preview;
-  planetScene?.setPlanet(planet, pct);
+  try {
+    planetScene?.setPlanet(planet, pct);
+  } catch (error) {
+    if (planetStage.dataset.scene === 'compatible') {
+      console.warn('Planet compatibility mode failed:', error);
+      planetScene?.dispose();
+      planetScene = undefined;
+      setSceneStatus('failed');
+    } else {
+      switchToCompatibleScene(error);
+    }
+  }
 
   document.documentElement.style.setProperty('--accent', biome.accentHex);
   document.documentElement.style.setProperty('--accent-glow', biome.accentGlow);

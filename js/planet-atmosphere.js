@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.min.js';
-import { PLANET_RADIUS } from './planet-terrain.js';
+import { PLANET_RADIUS } from './planet-terrain.js?v=mobile-1';
 import { noiseGLSL, cloudShapeGLSL } from './planet-shaders.js';
 
 export function createAtmosphere(sky, progress) {

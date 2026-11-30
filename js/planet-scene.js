@@ -2,10 +2,9 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { getCreatureImageUrls } from './catalog.js';
 import { ENVIRONMENTS } from './environments/index.js';
 import { mulberry32 } from './random.js';
-import { createPlanetWorld } from './planet-world.js';
+import { createPlanetWorld } from './planet-world.js?v=mobile-1';
+import { bindPlanetInput, MIN_ZOOM, MAX_ZOOM } from './planet-input.js';
 
-const MIN_ZOOM = 0.35;
-const MAX_ZOOM = 1.60;
 const DEFAULT_PITCH = 0.22;
 const DEFAULT_YAW = -0.18;
 
@@ -78,11 +77,21 @@ function createTextureCache(redraw) {
   };
 }
 
-export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
-  const context = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'high-performance' });
+export function createPlanetScene({ stage, canvas, onStatus, onZoom, onFailure = () => onStatus('failed') }) {
+  const compact = window.matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+  const context = canvas.getContext('webgl2', {
+    alpha: true, antialias: !compact, powerPreference: compact ? 'low-power' : 'high-performance'
+  }) || canvas.getContext('webgl2', { alpha: true, antialias: false });
   if (!context) throw new Error('WebGL 2 is unavailable');
 
   const renderer = new THREE.WebGLRenderer({ canvas, context });
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    const detail = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)]
+      .filter(Boolean).join('\n');
+    throw new Error(detail || 'The 3D shader could not be compiled');
+  };
+  const events = new AbortController();
+  const { signal } = events;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
 
@@ -101,7 +110,7 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
 
   const textures = createTextureCache(requestFrame);
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const pointers = new Map();
+  let restoreTimer;
   let visible = false;
   let contextLost = false;
   let frameId = null;
@@ -126,7 +135,7 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
   function resize() {
     const width = stage.clientWidth;
     const height = stage.clientHeight;
-    if (!width || !height) return;
+    if (!width || !height || contextLost) return;
     const viewSpan = 3.3 / Math.min(width, height);
     camera.left = -width * viewSpan;
     camera.right = width * viewSpan;
@@ -134,7 +143,8 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
     camera.bottom = -height * viewSpan;
     camera.updateProjectionMatrix();
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2_200_000 / (width * height)));
+    const pixelBudget = compact ? 720_000 : 2_200_000;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, compact ? 1.65 : 2, Math.sqrt(pixelBudget / (width * height)));
     if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     requestFrame();
@@ -158,7 +168,7 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
     const dt = reduced || lastFrame === null ? 0 : Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
 
-    if (!reduced && pointers.size === 0 && now - lastInteraction > 2800) targetYaw += dt * 0.16;
+    if (!reduced && !input.active && now - lastInteraction > 2800) targetYaw += dt * 0.16;
     pivot.rotation.x = reduced ? targetPitch : THREE.MathUtils.damp(pivot.rotation.x, targetPitch, 19, dt);
     pivot.rotation.y = reduced ? targetYaw : THREE.MathUtils.damp(pivot.rotation.y, targetYaw, 19, dt);
 
@@ -174,8 +184,15 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
       world.setProgress(visualProgress);
     }
 
-    world.animate(dt, reduced);
-    renderer.render(scene, camera);
+    try {
+      world.animate(dt, reduced);
+      renderer.render(scene, camera);
+    } catch (error) {
+      visible = false;
+      stopFrames();
+      onFailure(error);
+      return;
+    }
     reportStatus('ready');
     if (!reduced) requestFrame();
   }
@@ -200,7 +217,7 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
         world.dispose();
         textures.clear();
       }
-      world = createPlanetWorld(planet, glowTexture, textures.get);
+      world = createPlanetWorld(planet, glowTexture, textures.get, compact);
       worldId = planet.id;
       worldBiome = planet.biome;
       const { sky } = ENVIRONMENTS[planet.biome] || ENVIRONMENTS.emerald;
@@ -222,73 +239,45 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
     requestFrame();
   }
 
-  function pinchedDistance() {
-    const [first, second] = pointers.values();
-    return Math.hypot(first.x - second.x, first.y - second.y);
-  }
-
-  canvas.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || pointers.size === 2) return;
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    canvas.setPointerCapture(event.pointerId);
-    lastInteraction = performance.now();
-  });
-
-  canvas.addEventListener('pointermove', event => {
-    const previous = pointers.get(event.pointerId);
-    if (!previous) return;
-    const pinchStart = pointers.size === 2 ? pinchedDistance() : 0;
-    const dx = event.clientX - previous.x;
-    const dy = event.clientY - previous.y;
-    previous.x = event.clientX;
-    previous.y = event.clientY;
-    lastInteraction = performance.now();
-    if (pointers.size === 2) {
-      if (pinchStart > 1) setZoom(targetZoom * pinchedDistance() / pinchStart);
-    } else {
+  const input = bindPlanetInput(canvas, {
+    rotate(dx, dy) {
       targetYaw += dx * 0.008;
       targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.008, -0.95, 1.05);
       requestFrame();
-    }
+    },
+    zoom: factor => setZoom(targetZoom * factor),
+    interact: () => { lastInteraction = performance.now(); }
   });
-
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    canvas.addEventListener(type, event => {
-      if (pointers.delete(event.pointerId)) lastInteraction = performance.now();
-    });
-  }
-
-  canvas.addEventListener('wheel', event => {
-    event.preventDefault();
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1;
-    lastInteraction = performance.now();
-    setZoom(targetZoom * Math.exp(-event.deltaY * unit * 0.0017));
-  }, { passive: false });
 
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
     contextLost = true;
-    pointers.clear();
+    input.clear();
     stopFrames();
-    reportStatus('failed');
-  });
+    reportStatus('loading');
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(() => onFailure(new Error('WebGL context could not be restored')), 1200);
+  }, { signal });
 
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false;
-    reportStatus('loading');
-    requestFrame();
-  });
+    clearTimeout(restoreTimer);
+    resize();
+  }, { signal });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopFrames();
     else requestFrame();
-  });
-  motionPreference.addEventListener('change', () => {
+  }, { signal });
+  const motionChanged = () => {
     lastFrame = null;
     requestFrame();
-  });
-  const resizeObserver = new ResizeObserver(resize);
-  resizeObserver.observe(stage);
+  };
+  if (motionPreference.addEventListener) motionPreference.addEventListener('change', motionChanged, { signal });
+  else motionPreference.addListener(motionChanged);
+  const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+  resizeObserver?.observe(stage);
+  window.addEventListener('resize', resize, { signal });
 
   return {
     setPlanet,
@@ -299,7 +288,7 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
     },
     hide() {
       visible = false;
-      pointers.clear();
+      input.clear();
       stopFrames();
     },
     zoomBy(factor) {
@@ -308,6 +297,21 @@ export function createPlanetScene({ stage, canvas, onStatus, onZoom }) {
     },
     resetZoom() {
       setZoom(1);
+    },
+    dispose() {
+      visible = false;
+      stopFrames();
+      clearTimeout(restoreTimer);
+      input.dispose();
+      events.abort();
+      if (!motionPreference.addEventListener) motionPreference.removeListener(motionChanged);
+      resizeObserver?.disconnect();
+      world?.dispose();
+      textures.clear();
+      glowTexture.dispose();
+      stars.geometry.dispose();
+      stars.material.dispose();
+      renderer.dispose();
     }
   };
 }

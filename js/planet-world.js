@@ -3,10 +3,11 @@ import { BIOMES } from './config.js';
 import { SIZE_TIERS, SPECIES_MAP } from './catalog.js';
 import { ENVIRONMENTS } from './environments/index.js';
 import { hashString, mulberry32 } from './random.js';
-import { PLANET_RADIUS, terrainSampler } from './planet-terrain.js';
-import { createPlanetSurface } from './planet-surface.js';
-import { createAtmosphere, createCloudLayer, createPlanetRing, createPolarLights } from './planet-atmosphere.js';
-import { createRoadmapFlag, createSurfaceDecorations } from './planet-decorations.js';
+import { PLANET_RADIUS } from './planet-terrain.js?v=mobile-1';
+import { planetSeaLevel, terrainSampler, terrainSeed } from './terrain-field.js';
+import { createPlanetSurface } from './planet-surface.js?v=mobile-1';
+import { createAtmosphere, createCloudLayer, createPlanetRing, createPolarLights } from './planet-atmosphere.js?v=mobile-1';
+import { createRoadmapFlag, createSurfaceDecorations } from './planet-decorations.js?v=mobile-1';
 
 function createFireflies(biome, rand, glowTexture) {
   const count = 48;
@@ -105,18 +106,18 @@ function moveSticker(item, sampleHeight, liquidRadius, dt, reducedMotion) {
   sprite.position.copy(position).multiplyScalar(surface + item.altitude + hop);
 }
 
-export function createPlanetWorld(planet, glowTexture, getTexture) {
+export function createPlanetWorld(planet, glowTexture, getTexture, compact) {
   const root = new THREE.Group();
   const biome = BIOMES[planet.biome] || BIOMES.emerald;
   const environment = ENVIRONMENTS[biome.id];
   const hash = hashString(planet.id);
-  const seed = (hash % 1000003) / 1000003 * 13;
+  const seed = terrainSeed(hash);
   const rand = mulberry32(hash);
   const time = { value: 0 };
   const progress = { value: 0 };
   const seaLevel = { value: -0.22 };
   const sampleHeight = terrainSampler(environment, seed);
-  const { land, liquid } = createPlanetSurface(biome, environment, sampleHeight, seed, time, progress, seaLevel);
+  const { land, liquid } = createPlanetSurface(biome, environment, sampleHeight, seed, time, progress, seaLevel, compact);
   const atmosphere = createAtmosphere(environment.sky, progress);
   const ring = createPlanetRing(biome, seed);
   const flag = createRoadmapFlag(biome, sampleHeight);
@@ -132,10 +133,9 @@ export function createPlanetWorld(planet, glowTexture, getTexture) {
     root,
     setProgress(value) {
       progress.value = value;
-      const waterLevel = THREE.MathUtils.smoothstep(value, 0, 20);
-      seaLevel.value = -0.22 * (1 - waterLevel);
+      seaLevel.value = planetSeaLevel(value);
       liquid.scale.setScalar(1 + seaLevel.value / PLANET_RADIUS);
-      liquid.visible = waterLevel > 0.01;
+      liquid.visible = value >= 2;
 
       setSurfaceProgress(value);
       flag.setProgress(value);
